@@ -493,7 +493,7 @@
             stepAnim() {
                 if (!this.anim) return false;
                 const a = this.anim;
-                a.t += .25;
+                a.t += .4;
                 if (a.t >= 1) {
                     a.t = 0; a.idx++;
                     if (a.idx >= a.path.length - 1) {
@@ -504,12 +504,21 @@
             }
         }
 
+        // ─── INPUT HANDLER ───
+        class InputHandler {
+            constructor(cv, handler) {
+                cv.addEventListener('touchstart', e => { e.preventDefault(); handler(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
+                cv.addEventListener('mousedown', e => { handler(e.clientX, e.clientY); });
+            }
+        }
+
         // ─── GAME CONTROLLER ───
         class Game {
             constructor() {
                 this.engine = new Engine();
                 this.ren = new Renderer(document.getElementById('cv'), document.getElementById('wrap'));
                 this.locked = false;
+                this.currentLevel = 1;
                 this._setup();
             }
 
@@ -544,8 +553,7 @@
             }
 
             _input() {
-                const cv = this.ren.cv;
-                const handler = (px, py) => {
+                new InputHandler(this.ren.cv, (px, py) => {
                     Audio.init();
                     if (this.locked || this.engine.over) return;
                     const pos = this.ren.cellAt(px, py);
@@ -583,10 +591,7 @@
                             if (this.engine.over) this._gameOver();
                         });
                     }
-                };
-
-                cv.addEventListener('touchstart', e => { e.preventDefault(); handler(e.touches[0].clientX, e.touches[0].clientY); }, { passive: false });
-                cv.addEventListener('mousedown', e => { handler(e.clientX, e.clientY); });
+                });
             }
 
             _ui() {
@@ -601,6 +606,7 @@
 
             _gameOver() {
                 Audio.over();
+                this.currentLevel = this.engine.level;
                 const best = parseInt(localStorage.getItem('lines98_hi') || '0', 10);
                 if (this.engine.score > best) localStorage.setItem('lines98_hi', String(this.engine.score));
                 document.getElementById('fs').textContent = this.engine.score;
@@ -619,7 +625,9 @@
 
             reset() {
                 document.getElementById('ov').style.display = 'none';
-                this._newGame(); this._ui(); this.locked = false;
+                this._newGame();
+                this.engine.level = this.currentLevel;
+                this._ui(); this.locked = false;
                 this._autoSave();
             }
 
